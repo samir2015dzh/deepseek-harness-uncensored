@@ -899,3 +899,8 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 
 - `ui-mode-materials` 清零：`ReaPanel` 的 `useRef<AbortController>()` 补为 `useRef<AbortController | undefined>(undefined)`。这是本树里 `useRef` 无初值导致 TS2554 的最后一处同类问题。
 - 客户端聚合从 248 降到 247（单点修复，已单独编译验证该包为 0 错误）。
+
+## 第 39 轮
+
+- `ui-brand-official` 清零（单独编译验证 0 错误）：`OfficialBrandName` 不再传 `tone`/`layout`——本树 `BrandWordmark` 只支持 `includeMark`/`size`/`className`。**视觉差异需产品确认**：标题失去模式色调与堆叠排布。
+- 又一次工具失误并修正：PowerShell 单引号字符串里的 `` `n `` 是字面量而非换行，导致注释与 JSX 被拼到同一行、`BrandWordmark` 变成未使用。今后插入多行代码一律用编辑工具，不再用 `-replace` 拼换行。
