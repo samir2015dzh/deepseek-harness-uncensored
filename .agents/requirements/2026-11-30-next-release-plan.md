@@ -780,3 +780,10 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - 构成：`TS2739` 102 条全部是测试夹具构造的 `GlobalStandardProps` 缺成员（缺 `useDocumentPortal`、`useDocumentViewport`、`useTheme`、`useMediaQuery`、`useMobile*` 等标准钩子）；`TS2305` 若干是 `@deepseek-ai/dsh-client-test-runtime` 少了导出（`syncedConfig`、`FALLBACK_LOCALE`、`LocaleRuntime` 一类）；其余是测试引用了已改名/已移除的 API（`openContent`、`recallHistory`、`markSession` 等）。
 - 引用插入能力改为可选声明（`InputActions` 与 `SessionInput` 上的 `canInsertReferences`/`addReferences`），`ui-reference` 按能力探测——这样不必改动上百个夹具，缺能力时菜单项照旧禁用。
 - 结论：测试面的收敛是一个独立工作流（约 400 条、跨 20 余个包），适合用 codemod 批量补齐夹具后逐包验证，不适合在长会话末尾手工扫。
+
+## 内核 alpha.3 移植：第 26 轮记录（2026-12-01）
+
+- 测试面基线 413 → 400（其中 `TS2739` 101 条仍集中在 `ui-subagent/tests/conversation-ui.client.spec.tsx`）。
+- 已完成：`client-test-runtime` 补 `syncedConfig` 导出（12 处引用）；`ui-agent-preset` 的聚焦视图夹具补齐 `GlobalStandardProps` 新增的五个钩子。
+- **一条负面经验**：批量补齐夹具的 codemod 在 `ui-security-proxy` 的两个测试文件上算错了对象字面量边界，把成员插进了错误的对象里，产生 63 条语法错误；已 `git checkout` 回退。结论：这类 codemod 必须逐文件 dry-run 并人工比对插入位置，禁止一次跨多文件盲跑。
+- 该测试文件（99 处夹具）需要先看清它的构造模式再改——大概率应修一处共享 helper 而不是逐字面量补。
