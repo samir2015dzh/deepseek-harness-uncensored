@@ -834,3 +834,26 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - 召回链路已全线打通：`InputActions.recall` 声明 → `facade` 转发 `recallHistory` → `InputBar` 门禁注入 → `view-binding` 按 locked/busy 放行 → keymap 在「未修饰箭头 + 光标在草稿末尾 + 菜单放行」时调用。`ui-conversation` 的 src 编译 0 错误。
 - 过程中犯了一个错并已修正：第一次补契约时锚点没匹配，`recall` 只加进了实现、没进类型，导致 src 出现 4 条错误且被提交；随后用编辑工具补回声明，编译恢复。
 - `composer-history` 仍 20/30，剩余三类：**放行条件过宽**（部分应为 false 的箭头发起了召回）、**撤销历史 3 项**（`editor.update` 在 jsdom 下不产生独立撤销步，需走 `applyEdit`/`PASTE_TAG`）、**「保持位置」1 项**（旧页 prepend 后索引重算）。
+
+## 交接快照（2026-12-01 第 33 轮，下一轮从这里的数字开始）
+
+**权威状态**
+- 内核工作区 `D:\Coding\dshu-kernel-alpha3-20261130`，HEAD `354f5357be`，工作树干净。
+- 主线 `D:\Coding\deepseek-harness-uncensored`，HEAD `2e24a60d23`，已推送，与 `origin/main` 一致。
+- **客户端聚合错误 248 条**（本轮实测；第 26 轮删掉悬挂引用后的真实基线是 413，已收敛 165 条）。分布：`ui-settings-general` 38、`ui-chat` 29、`ui-conversation` 27、`ui-agent-preset` 25、`ui-slots` 14、`ui-schedule` 13，其余零散。
+
+**已完成、无需重做**
+- 内核移植主干：客户端 1016 → 双向收敛，多个包已清零（ui-workspace、ui-subagent、ui-tool、ui-jobs、ui-reference、forge、cot-translation、client-runtime、ui-plugin-manager、ui-agent-team、ui-settings-models 等）。
+- `ui-session-status` 已退役（上游 ui-session 提供同一服务）；`compaction-summary` 页签已注册；`MarkdownText.tone`、`StateDot.dashed`、`Switch.busy`、`Modal.enter` 等自有能力已恢复。
+- 草稿召回 `recallHistory` 链路已打通（契约 → facade → InputBar 门禁 → view-binding → keymap），`composer-history` 20/30。
+
+**下一步（按顺序）**
+1. 草稿召回剩余 10 项：放行条件过宽（`$canAcceptPrediction` 不区分选区在编辑器外）、撤销历史 3 项（改用 `applyEdit`/`PASTE_TAG` 而非 `editor.update`）、「保持位置」1 项（旧页 prepend 后索引重算）。
+2. `ui-chat` 29：测试仍按旧签名调用 `runtime.root.declare(...)`/`mount(...)`，需先确认当前签名再改测试。
+3. `ui-settings-general` 38：组件 props 与测试夹具签名漂移。
+4. 两个已记录的产品缺口，需产品决策：`ui-connector-account`（Host 半包不在本仓）、`ui-schedule`（33 条推荐词条 × 八语言待译）。
+
+**工具教训（务必遵守）**
+- 不用 shell 字符串替换改 TypeScript：`-replace` 不匹配时静默返回原文，曾因此提交过「只改实现没改类型」的坏状态。改代码一律用编辑工具。
+- 批量 codemod 先逐文件 dry-run 并人工比对插入位置：曾把成员插进错误的对象字面量，产生 63 条语法错误。
+- `tsc -b` 的错误数只有在所有工程都参与编译时才可信：一条悬挂的工程引用曾让二十多个测试工程被静默跳过，把 413 条伪装成 27 条。
