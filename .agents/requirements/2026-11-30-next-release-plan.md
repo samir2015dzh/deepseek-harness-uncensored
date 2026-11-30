@@ -857,3 +857,21 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - 不用 shell 字符串替换改 TypeScript：`-replace` 不匹配时静默返回原文，曾因此提交过「只改实现没改类型」的坏状态。改代码一律用编辑工具。
 - 批量 codemod 先逐文件 dry-run 并人工比对插入位置：曾把成员插进错误的对象字面量，产生 63 条语法错误。
 - `tsc -b` 的错误数只有在所有工程都参与编译时才可信：一条悬挂的工程引用曾让二十多个测试工程被静默跳过，把 413 条伪装成 27 条。
+
+## 第 34 轮补充：召回方向键断言的极性（下一轮直接用）
+
+`composer-history.client.spec.ts` 里那条用例的实际断言与直觉相反，务必先读再改：
+
+```
+b.caret(0, 5, 0)
+expect(b.key('ArrowUp')).toBe(false)          // 召回成功时：key() 返回 false
+expect(b.recallHistory).toHaveBeenLastCalledWith('older')
+expect(b.key('ArrowDown')).toBe(false)
+expect(b.recallHistory).toHaveBeenLastCalledWith('newer')
+b.recallHistory.mockReturnValue(false)
+expect(b.key('ArrowUp')).toBe(true)           // 召回未发生：key() 返回 true
+```
+
+另一个用例（修饰键/组合输入）同样期望 `true` 且 `recallHistory` 不被调用。
+
+也就是说：**召回成功时 keydown 处理器的返回值要与「被消费」相反**（`b.key()` 返回 false），未召回或带修饰键时返回 true。当前实现里 `recallAtEnd` 在召回成功后 `preventDefault()` 并 `return true`，与断言方向相反——这就是「放行条件过宽」表象的真实原因之一。下一轮先核对 `bench().key()` 的语义（它返回的是处理器返回值还是 `defaultPrevented`），再决定是翻转返回值还是调整 `preventDefault` 的位置。
