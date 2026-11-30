@@ -916,3 +916,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 **正确的补法**（下一轮或换会话做）：把 pane 状态扩成「内建三档 | 动态 keyed pane」，在菜单体里渲染 `conversation.input.model.pane` 槽并把 `{key,title}` 传下去，再补 `openPane` 回调与焦点返回（`data-model-menu-pane` 标记）。这是 UI 结构改动，需要在有完整上下文时做并跑组件测试。
 
 本轮因此**没有改动代码**：该包这 1 条错误保留，归类为功能缺口。
+
+## 第 41 轮
+
+- `ui-slots` 的 14 条 `TS2304: Cannot find name ''SlotCore''` 清零：内核 `packages/client/ui-slots/src/client/index.ts:1081` **一直有 `export class SlotCore`**，是测试文件在合并时丢了导入。补一行 import 即可，该包单独编译 0 错误。
+- 聚合 246 → 232 附近（待下一轮实测确认）。
+- 方法提醒：`Cannot find name` 这类错误先查「符号是否真的不存在」，再查「是否只是没导入」——本轮差点把它误判成需要移植 702 行的类。
