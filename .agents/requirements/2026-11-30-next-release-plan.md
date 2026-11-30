@@ -956,3 +956,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - 31 条命中里绝大多数是这种假阳性。真正的重复（如第 43 轮修掉的 `import type { SessionId, SessionId }`）是**同一名字连写两次**，判断时必须保留 `type ` 前缀参与比较。
 - **下一轮的修正扫描器**：比较时不要剥 `type `，即把成员按原样（含 `type ` 前缀）分组；只有原样相同的两次出现才算重复。另外 `git ls-files` 在该工作树里会引用主仓索引路径，逐文件读取前应先 `Push-Location` 到目标树并确认相对路径解析，或直接用 `git -C <worktree> ls-files` + 拼接绝对路径。
 - 本轮无代码改动。
+
+## 第 46 轮
+
+- `ui-chat` 的 29 条清零：`tests/chat-view.client.spec.tsx` 第 8 行 `import type { MessageId, MessageId }`（早期去重脚本产物，与第 43 轮 `SessionId` 同源）。去掉重复后该包单独编译 0 错误。
+- **扫描器第二处缺陷**：PowerShell 的 `Group-Object` **默认大小写不敏感**，把 `ApplicationAttributes`/`applicationAttributes`、`Unzip`/`unzip` 判成重复——这两处都是合法的「类型 + 函数」同名异写。修正版必须加 `-CaseSensitive`。
+- 结论：全树「单条导入内重复符号」的真实命中只有上述 3 条中的 1 条（`MessageId`）；`SessionId` 已在第 43 轮修掉。这一类基本清空。
