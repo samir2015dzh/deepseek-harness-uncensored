@@ -1015,3 +1015,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - 已把 `components.client.spec.tsx` 与 `desktop-channel.client.spec.ts` 里的渠道 id 全部迁移为 `''latest''`。`ui-settings-general` 38 → 14，聚合 194 → 170。
 - 剩余 14 条的主体：`apply.client.spec.ts` 仍从 `CurrentVersionRow.tsx` 导入 `CurrentVersionRowInjected`（该组件没有注入面，属功能缺口），以及版本行的渠道类型断言里还写着 `''stable''`。
 - 教训：遇到「类型与文案不一致」先读渲染处的映射，再判断哪一侧错——本轮差点把本地化键 `stable` 改成 `latest`，那会让界面显示原始 key。
+
+## 第 54 轮
+
+- **聚合 170 → 161**，`ui-slots` 清零：`type-chain.client.spec.tsx` 里 9 处 `@ts-expect-error` 已成空指令（TS2578），只删编译器点名的行、其余保留。
+- `ui-conversation`(21) 第一条查明：测试导入 `ConversationShellInjected`，该类型在 src 里**不存在**——与 `CurrentVersionRowInjected` 同类，属「测试描述了尚未实现的注入面」，是功能缺口。
+- 下一批候选：`ui-chat`(23) 的 `chat-branch-tails` 夹具形状、`ui-conversation`(21) 的 `ComposerBarProps` 泛型化、`ui-plugin-manager`(10)、`ui-schedule`(13，词条待译)。
