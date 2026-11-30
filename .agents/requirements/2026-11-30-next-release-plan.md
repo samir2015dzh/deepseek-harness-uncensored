@@ -819,3 +819,12 @@ git diff --name-only --diff-filter=U            # 同上，带路径
   - **撤销 3 项**：jsdom 下编辑器历史仍未按期望产生独立撤销步（可能需要在 `applyEdit`/`PASTE_TAG` 路径上做替换，而不是 `editor.update`）；
   - **方向键 7 项**：composer keymap 与「视图门禁」（`recall` 仅在打开且非忙碌时放行）尚未接线。
 - **一条工具教训**：用 PowerShell here-string 拼接含 `$getRoot`/`$appendParagraphs` 的 TS 代码时，`$` 被当变量展开，写入了 `().clear()` 这样的坏代码；已用编辑工具修回。今后凡插入含 `$` 的代码片段，一律走编辑工具或单引号 here-string。
+
+## 内核 alpha.3 移植：第 31 轮记录（2026-12-01）
+
+- 草稿召回接通了两层：`ComposerKeymapHandlers` 增加可选 `recall`，未修饰的上下箭头在「光标位于草稿末尾」（复用 `$canAcceptPrediction` 的判定）且菜单放行后调用；`view-binding` 的门禁转发该回调，`locked` 或 `machineBusy` 时拒绝。`ui-conversation` 的 src 编译 0 错误。
+- `composer-history` 仍 20/30。剩余失败的三条根因已定位：
+  1. **调用方尚未把 `recall` 注入门禁**（视图门禁 1 项 + 方向键 4 项依赖它）；
+  2. **撤销历史 3 项**：`editor.update` 路径在 jsdom 下不产生独立撤销步，需改走 `applyEdit`/`PASTE_TAG`；
+  3. **「保持位置」1 项**：窗口变化时索引重算有偏差（旧页 prepend 后应停在原提示词）。
+- 这条链路已从「方法都不存在」推进到「只剩调用方注入与撤销路径」，下一轮从门禁注入开始即可。
