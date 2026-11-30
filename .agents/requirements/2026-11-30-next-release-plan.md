@@ -1021,3 +1021,21 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - **聚合 170 → 161**，`ui-slots` 清零：`type-chain.client.spec.tsx` 里 9 处 `@ts-expect-error` 已成空指令（TS2578），只删编译器点名的行、其余保留。
 - `ui-conversation`(21) 第一条查明：测试导入 `ConversationShellInjected`，该类型在 src 里**不存在**——与 `CurrentVersionRowInjected` 同类，属「测试描述了尚未实现的注入面」，是功能缺口。
 - 下一批候选：`ui-chat`(23) 的 `chat-branch-tails` 夹具形状、`ui-conversation`(21) 的 `ComposerBarProps` 泛型化、`ui-plugin-manager`(10)、`ui-schedule`(13，词条待译)。
+
+## 第 55 轮：剩余错误的性质已基本摸清
+
+本月抽查 `ui-plugin-manager`(10) 的结论：测试引用的 `ClientSyncFace` 与 `MainPanelId` **在 src 里都不存在**（`git grep` 于该包 src 为空）。也就是说这 10 条同样是「测试描述了尚未实现的 API」，不是测试写错。
+
+**由此可推算 161 条的构成**（抽样外推，非精确）：功能缺口类至少 55 条上下——
+- `ui-connector-account`(8)：Host 远程不在本仓
+- `ui-schedule`(13)：33 条推荐词条待八语言翻译
+- `ui-conversation`(21)：含 `ConversationShellInjected` 缺失
+- `ui-settings-general`(14)：含 `CurrentVersionRowInjected` 缺失
+- `ui-plugin-manager`(10)：含 `ClientSyncFace`/`MainPanelId` 缺失
+- `ui-model-selection`(1)、`ui-brand-official`(已清零)
+
+其余才是可机械处理的测试漂移/夹具形状问题（`ui-chat` 23、`ui-slots` 已清零、零散若干）。
+
+**这意味着「把 161 降到 0」不等价于「下一版可发布」**：其中一半以上需要**实现功能**（新的注入面、面板槽、branded id），而不是改测试。这部分工作量和前面 250 条的量级不同，需要按功能逐项实现并写/跑对应测试。
+
+**建议的下一步（需要产品决策）**：先确认这五处功能缺口是否属于下一版的必交付范围。若不是，可在发布说明中列为已知限制并在代码里以显式的「未实现」占位；若是，则应按功能逐项排期，而不是继续做错误数收敛。
