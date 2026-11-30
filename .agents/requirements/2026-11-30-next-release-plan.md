@@ -875,3 +875,22 @@ expect(b.key('ArrowUp')).toBe(true)           // 召回未发生：key() 返回 
 另一个用例（修饰键/组合输入）同样期望 `true` 且 `recallHistory` 不被调用。
 
 也就是说：**召回成功时 keydown 处理器的返回值要与「被消费」相反**（`b.key()` 返回 false），未召回或带修饰键时返回 true。当前实现里 `recallAtEnd` 在召回成功后 `preventDefault()` 并 `return true`，与断言方向相反——这就是「放行条件过宽」表象的真实原因之一。下一轮先核对 `bench().key()` 的语义（它返回的是处理器返回值还是 `defaultPrevented`），再决定是翻转返回值还是调整 `preventDefault` 的位置。
+
+## 第 36 轮：键盘用例未通过的定位线索（下一轮从这里验证）
+
+现状：`recallHistory` 名字已与夹具一致（`ComposerKeymapHandlers.recallHistory`），注册体是
+
+```
+editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
+  if (arrow('up')(event)) return true
+  return recallAtEnd('older', event)
+}, COMMAND_PRIORITY_CRITICAL)
+```
+
+排序与极性都已核对无误（`fireEvent.keyDown` 返回 `!defaultPrevented`；召回成功应 preventDefault）。最可疑的一处：
+
+`recallAtEnd` 里的放行判定用的是
+`editor.getEditorState().read(() => $canAcceptPrediction(editor))`，
+而夹具的 `caret(...)` 只设了 **DOM** 选区、没有走编辑器更新；`getEditorState().read` 读到的是编辑器态里已提交的选区，此时可能仍是空的 → `$canAcceptPrediction` 返回 false → 召回永不触发。这能同时解释「方向键 4 项」「末尾判定 3 项」和「门禁 1 项」的失败。
+
+**下一轮验证方法**：把判定改成在命令派发时能拿到新鲜选区的形式（例如在 `editor.update`/`$getSelection` 的读上下文里判，或改用与 `$canAcceptPrediction` 同源的 DOM 选区读取），先只跑一条用例确认 `recallHistory` 被调用，再推广到其余三条。**不要**在未验证的情况下同时改撤销路径（那是另一类问题）。
