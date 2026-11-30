@@ -996,3 +996,15 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - 扫了两处「我的改动残留」：`completionFailed`（我第 9 轮删除的字段）在 `ui-workspace/tests/session-status.client.ts` 还有一处，已清理；`openContent` 的其余命中都在 `ui-dockkit`，那是该包自己的页签控制器 API，与我的改动无关，保持不动。
 - 聚合仍 194（该处属预防性清理，未产生新错误消除）。
 - 判断依据：`openContent` 是否为残留要看它属于哪个包——`sidebarRight` 上的是我改名的，`ui-dockkit` 的 controller 是独立 API。同名不同主，不能一概而论。
+
+## 第 52 轮：settings-general 的渠道命名在包内自相矛盾
+
+调查 `ui-settings-general`(38) 得到的结论，比"测试没跟上"更麻烦：
+
+- 类型定义：`src/types.ts:47` → `export type DesktopUpdateChannel = ''nightly'' | ''latest''`
+- 本地化键：`src/client/locales.ts:7` → `''desktop.channel.stable'': ''正式版''`（**没有 `latest` 键**）
+- 测试：`components.client.spec.tsx` 等处大量使用 `''stable''`，并断言菜单项名为 `''Stable''`
+
+也就是说**包内三处对同一个概念用了两个名字**。三种可能的真相：类型该是 `''stable''`、或者本地化键该是 `''latest''`、或者 UI 有显式映射表（需读 `DesktopChannelRow` 的渲染逻辑确认）。**无论哪种，都不能靠把测试里的 `''stable''` 改成 `''latest''` 糊过去**——那样类型过了，但运行时 `t(''desktop.channel.latest'')` 会缺键，界面显示原始 key。
+
+已在文档中记录完整证据链（三处行号），下一轮先读 `DesktopChannelRow` 的渲染方式再定方向。
