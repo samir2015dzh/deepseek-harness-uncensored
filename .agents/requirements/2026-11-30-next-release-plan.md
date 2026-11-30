@@ -1,3 +1,21 @@
+## TL;DR 交接（2026-12-01，从会话第 59 轮写入）
+
+**当前状态**
+- 内核工作区 `D:\Coding\dshu-kernel-alpha3-20261130`，无未提交改动；主线与 `origin/main` 同步。
+- 客户端聚合 **161 条类型错误**（起点 413；按包编译不覆盖 `tests/`，只有聚合日志可信）。
+- 目标**未完成**：既不能宣布下一版就绪，也不应把 161 条当作纯机械项。
+
+**161 条的构成**
+- 约 55 条是**功能缺口**（测试描述了尚未实现的 API）：`ui-connector-account` 8（Host 远程不在本仓）、`ui-schedule` 13（33 键 × 8 语言待译）、`ui-conversation` 21（含 `ConversationShellInjected`）、`ui-settings-general` 14（含 `CurrentVersionRowInjected`）、`ui-plugin-manager` 10（含 `ClientSyncFace`/`MainPanelId`）。
+- 其余是夹具形状与测试漂移：`ui-chat` 23（`CompactionItem` 注入面需拆边界，见下）、零散若干。
+
+**三个已证伪的方向（别再试）**
+1. 把注入面塞进 `CompactionItemProps`——必填则两处直接渲染的调用点炸，可选则测试侧炸；两次实验分别为 161→163、161→175。
+2. 批量 codemod 给测试夹具插成员——曾在 `ui-security-proxy` 插错对象字面量，产生 63 条语法错误。
+3. 全树扫描用 `Get-ChildItem -Recurse`——会钻进 pnpm 的 `node_modules` 符号链接链挂死；用 `git ls-files`。
+
+**下一位接手的第一步**
+读 `packages/client/ui-chat/src/client/apply.ts` 里 `CompactionItem` 的注册方式，按「注册处提供注入面、组件本身不含注入面」拆边界；随后用 `compaction-item` 与 `apply-inject` 两个 spec 验证。之后按上面「功能缺口」清单逐项与产品确认是否属于本版必交付。
 # DSHU 下一版开发计划（2026-11-30 起）
 
 本文是下一版本的范围与排期总账：第二节起的内容由用户整理后逐条填入，再按[开发交接](../HANDOFF.md#下一正式版)的三步流程交付。在内容到位之前，本文只登记已经核实的事实和从上一轮继承的未交付项，不预先写范围。
