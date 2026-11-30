@@ -811,3 +811,11 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - 剩余 10 项分两类，都需继续：
   1. **每步应为可撤销的普通编辑**（3 项）：当前用 `setDraft` 替换，撤销栈行为与期望不符，应改为经编辑器的一次插入/替换命令；
   2. **方向键经 keymap 触发**（7 项）：composer 的上下箭头尚未接线到 `recallHistory`。
+
+## 内核 alpha.3 移植：第 30 轮记录（2026-12-01）
+
+- 编辑器新增 `replaceDraft(text)`：与 `setDraft` 的 `HISTORY_MERGE_TAG` 不同，每次整稿替换在撤销栈里独立成步；`recallHistory` 改用它。`ui-conversation` 的 src 编译 0 错误。
+- `composer-history.client.spec.ts` 仍 20/30。剩余 10 项归类：
+  - **撤销 3 项**：jsdom 下编辑器历史仍未按期望产生独立撤销步（可能需要在 `applyEdit`/`PASTE_TAG` 路径上做替换，而不是 `editor.update`）；
+  - **方向键 7 项**：composer keymap 与「视图门禁」（`recall` 仅在打开且非忙碌时放行）尚未接线。
+- **一条工具教训**：用 PowerShell here-string 拼接含 `$getRoot`/`$appendParagraphs` 的 TS 代码时，`$` 被当变量展开，写入了 `().clear()` 这样的坏代码；已用编辑工具修回。今后凡插入含 `$` 的代码片段，一律走编辑工具或单引号 here-string。
