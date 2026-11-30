@@ -978,3 +978,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - **聚合 211 → 201**。关键修复：内核 `ClientTestRuntime.mount` 丢了 DSHU 的第二参数，恢复为 `mount(plugin: Plugin, config?: object)` 并透传给 `ctx.plugin(plugin, config)`。这一处同时缓解 `ui-chat` 与 `ui-conversation` 的多处 `Expected 1 arguments, but got 2`。
 - 顺带删掉 `apply-inject.client.spec.tsx` 侧栏 mock 里重复的 `openTab` 属性（我上一轮改名时造成的 TS1117）。
 - **仍剩（ui-chat 28 条的主体）**：`apply-inject.client.spec.tsx` 三处断言仍按旧接口写——`b.sidebarRight.openContent` 与 `calls[0]![2]?.key`。新接口是 `openTab(kind, { params })`，identity 概念已不存在，这些断言需要按新语义重写（改为检查 `calls[0]![1]?.params`），属**测试语义改写**而非机械改名。
+
+## 第 49 轮
+
+- **聚合 201 → 196**。`ui-chat/tests/apply-inject.client.spec.tsx` 里四处按旧接口写的侧栏断言全部改写：`openContent(kind, params, {key})` → `openTab(kind, { params })`；「重复打开同一摘要」的场景改为断言两次都落在同一 kind（放置由侧栏决定，identity 参数在新服务上不存在）。
+- 该文件 `openContent` 引用已清零；`ui-chat` 从 28 降到 23。
+- **下一批（ui-chat 剩余 23 条的主体）**：`chat-branch-tails.client.spec.tsx` 缺少 `openCompaction`，而组件契约里现在叫 `CompactionRowInjected.openCompaction`——测试构造的 props 与该类型不匹配（TS2339/TS2375），需要在测试里按 `CompactionRowInjected` 的形状给出注入面。
