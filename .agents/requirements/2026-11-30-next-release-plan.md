@@ -984,3 +984,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - **聚合 201 → 196**。`ui-chat/tests/apply-inject.client.spec.tsx` 里四处按旧接口写的侧栏断言全部改写：`openContent(kind, params, {key})` → `openTab(kind, { params })`；「重复打开同一摘要」的场景改为断言两次都落在同一 kind（放置由侧栏决定，identity 参数在新服务上不存在）。
 - 该文件 `openContent` 引用已清零；`ui-chat` 从 28 降到 23。
 - **下一批（ui-chat 剩余 23 条的主体）**：`chat-branch-tails.client.spec.tsx` 缺少 `openCompaction`，而组件契约里现在叫 `CompactionRowInjected.openCompaction`——测试构造的 props 与该类型不匹配（TS2339/TS2375），需要在测试里按 `CompactionRowInjected` 的形状给出注入面。
+
+## 第 50 轮
+
+- **聚合 196 → 194**。`ui-workspace/tests/recent-views.client.spec.ts` 里两处构造 `SessionStatus` 时仍带 `completionFailed`——该字段是我第 9 轮为消除与上游的声明冲突而删除的（无任何消费方）。测试已同步移除。
+- `ui-workspace` 从 10 降到 8，剩余是 `session-menu-actions.client.spec.ts` 的 `status`/`markSession`（服务面改名，需按当前服务重写测试）。
+- 提醒：凡是我在 src 侧删过字段/改过签名的地方，**都要回头扫一遍 tests**——按包编译不覆盖测试（第 47 轮已确认），这类残留只能靠聚合日志发现。
