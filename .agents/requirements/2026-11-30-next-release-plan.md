@@ -972,3 +972,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 2. **测试运行时的 `mount` 签名变了**：现在是 `mount(plugin: Plugin)` 单参数（`packages/test-support/client-runtime/src/index.ts:324`），而测试仍写 `mount({ inject, apply }, syncedConfig({...}))` 两参数，于是报 `Expected 1 arguments, but got 2`。这条影响 `ui-chat`(28)、很可能也影响 `ui-conversation`(23) 等多包——**是下一批最大的单点**，且需要先确认 config 现在从哪进（`Plugin` 是否接受 `config` 字段，或改由 `syncedConfig` 包裹 `apply`），不能盲改。
 
 **实测聚合 211 条**（分布：ui-settings-general 38、ui-chat 28、ui-conversation 23、ui-schedule 13、ui-plugin-manager 10、ui-workspace 10）。
+
+## 第 48 轮
+
+- **聚合 211 → 201**。关键修复：内核 `ClientTestRuntime.mount` 丢了 DSHU 的第二参数，恢复为 `mount(plugin: Plugin, config?: object)` 并透传给 `ctx.plugin(plugin, config)`。这一处同时缓解 `ui-chat` 与 `ui-conversation` 的多处 `Expected 1 arguments, but got 2`。
+- 顺带删掉 `apply-inject.client.spec.tsx` 侧栏 mock 里重复的 `openTab` 属性（我上一轮改名时造成的 TS1117）。
+- **仍剩（ui-chat 28 条的主体）**：`apply-inject.client.spec.tsx` 三处断言仍按旧接口写——`b.sidebarRight.openContent` 与 `calls[0]![2]?.key`。新接口是 `openTab(kind, { params })`，identity 概念已不存在，这些断言需要按新语义重写（改为检查 `calls[0]![1]?.params`），属**测试语义改写**而非机械改名。
