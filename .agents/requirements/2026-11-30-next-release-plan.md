@@ -894,3 +894,8 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 而夹具的 `caret(...)` 只设了 **DOM** 选区、没有走编辑器更新；`getEditorState().read` 读到的是编辑器态里已提交的选区，此时可能仍是空的 → `$canAcceptPrediction` 返回 false → 召回永不触发。这能同时解释「方向键 4 项」「末尾判定 3 项」和「门禁 1 项」的失败。
 
 **下一轮验证方法**：把判定改成在命令派发时能拿到新鲜选区的形式（例如在 `editor.update`/`$getSelection` 的读上下文里判，或改用与 `$canAcceptPrediction` 同源的 DOM 选区读取），先只跑一条用例确认 `recallHistory` 被调用，再推广到其余三条。**不要**在未验证的情况下同时改撤销路径（那是另一类问题）。
+
+## 第 38 轮
+
+- `ui-mode-materials` 清零：`ReaPanel` 的 `useRef<AbortController>()` 补为 `useRef<AbortController | undefined>(undefined)`。这是本树里 `useRef` 无初值导致 TS2554 的最后一处同类问题。
+- 客户端聚合从 248 降到 247（单点修复，已单独编译验证该包为 0 错误）。
