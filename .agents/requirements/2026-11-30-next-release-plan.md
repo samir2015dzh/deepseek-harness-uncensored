@@ -935,3 +935,8 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 3. **夹具缺成员**（改夹具的共享对象）：`ui-agent-preset`(25) 等，方法同 `ui-subagent`——先找共享 helper，一处修好。
 
 **本轮未改代码**：选中的两条都属于第 1 类，用一行赋值会让错误消失但功能仍不可用。
+
+## 第 43 轮
+
+- `ui-agent-preset` 的 25 条清零：根因是**我自己早期去重脚本**在 `tests/apply.client.spec.ts` 第 15 行留下了 `import type { SessionId, SessionId }`（同一符号在一条导入里重复），与下一行的值导入并存，触发 TS2300 与 TS1361 连锁。删掉那一行即 0 错误。
+- 提醒：`ui-chat`、`ui-conversation` 等包里可能还有同源残留（重复符号在单条导入内），下一轮可先用正则扫一遍 `import { (\w+), \1` 这类形态。
