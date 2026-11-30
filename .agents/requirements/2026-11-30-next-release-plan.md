@@ -1097,3 +1097,22 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 一个类型无法同时满足两种语境。正确做法是拆开：给组件定义 `CompactionItemProps`（无注入面）用于直接渲染，另在注册处包装一个读注入面的组件（或让注册处的组件自行取 `hooks`/`openCompaction` 并传下去）。**这是在改组件边界的结构，不是调类型可选性**，需要完整上下文并跑 `compaction-item` 与 `apply-inject` 两个 spec 验证。
 
 在此之前，任何「把注入面塞进 props」的尝试都会在两处之一失败——已连续验证两次，不必再试。
+
+## 第 60 轮：压缩预览链路「只连了一半」的确切位置
+
+终于定位到根因，三处证据：
+
+1. `compaction-preview.ts:14` 定义了 `compactionRows(ctx)`，返回 `{ hooks: { compactionPreview }, openCompaction }`——**注入面的工厂有了**。
+2. 但全仓 `git grep compactionRows` 只有它自己的定义与 import，**没有任何注册处调用它**。
+3. `chat/register-node-renderers.ts:77-78` 注册 compaction 节点时是
+   `ctx.slots.register({ name: 'conversation.chat.node', key: 'compaction', locale: NS }, CompactionNodeView)`——**没有 `inject`**。
+
+所以 `CompactionNodeView`（`MessageItem.tsx:383`）渲染 `CompactionItem` 时自然拿不到 `hooks`/`openCompaction`，测试按 DSHU 形状构造 props 因此失败。
+
+**确切的修法（下一轮照此实现）**
+1. 在 `register-node-renderers.ts` 给 compaction 节点补 `inject: (sessionId) => compactionRows(ctx)(sessionId)`（注意该工厂需要 `ctx`，要在注册闭包里可见）。
+2. 让 `CompactionNodeView` 的 props 声明包含 `InjectFace<CompactionRowInjected>`，并把它转发给 `CompactionItem`。
+3. `CompactionItemProps` 保持不含注入面（直接渲染的两处调用点因此不受影响）。
+4. 跑 `compaction-item` 与 `apply-inject` 两个 spec 验证。
+
+这条路径同时满足两种语境——**注册渲染时由 inject 提供、直接渲染时不存在**，这正是前两轮失败的根因。
