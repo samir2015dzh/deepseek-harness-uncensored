@@ -1052,3 +1052,15 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 **下一轮的具体做法**：先把 `compaction-item.client.spec.tsx` 里构造注入面的那段（多处共用同一段字面量）改成 `hooks: { compactionPreview: createSnapshotStore(false) }`，跑该 spec 确认；同法处理 `chat-branch-tails`。**不要一次性改两个文件**——第 26 轮的 codemod 事故就是跨文件盲改造成的。
 
 `ui-schedule`(13) 确认需要 33 个键 × 8 语言（`recommend.<id>.title/prompt/description/schedule` × 8 个推荐项 + `recommend.heading`），属翻译任务，本轮跳过。
+
+## 第 57 轮：一次失败的尝试与回退（有净结论）
+
+尝试：给 `CompactionItem` 的 props 加上 `& InjectFace<CompactionRowInjected>`，想让测试里直接传 `openCompaction` 合法。
+
+结果：**反而多了 2 条错误**（161 → 163）。原因是我定义的 `CompactionRowInjected` 里 `openCompaction` 是**必填**，而该组件在 `CompactionCommandCard.tsx` 与 `MessageItem.tsx` 两处被渲染时并不提供注入面 → TS2739。已完整回退（含误入的 import），聚合回到 161。
+
+**结论（下一轮直接用）**：`CompactionItem` 的注入面在真实调用点上是**可选**的，因此不能照搬我在第 17 轮定义的必填形状。正确做法二选一：
+1. 把 `CompactionRowInjected` 的成员改为可选（`openCompaction?`），并让组件在使用处判空；
+2. 或者让组件不接受注入面，改由**注册处**通过 `inject` 传入，测试则按注册后的形状构造 props。
+
+方向 2 更符合本仓「注入面由注册处提供」的约定，但它决定了测试怎么写，需要在读 `apply.ts` 里该组件的注册后再动手。
