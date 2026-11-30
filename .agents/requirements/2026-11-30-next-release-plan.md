@@ -803,3 +803,11 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - **`recallHistory` 的实现前置条件已查明**：`SessionInputDeps` 里连 `events` 依赖成员都没有，说明实现与依赖声明是整体丢失的；测试文件通过 `makeShell({ events })` 传入 `MutableSessionEventSource`，hub 侧也没有对应接线。要补的是一整条链路：依赖成员 → 从事件窗口读取人类提示词（仅 text 块、折叠连续重复、取最新在后）→ 浏览态（索引 + 基线草稿）→ 每步作为一次普通编辑（可撤销）→ 编辑或程序化 setDraft 时退出浏览。
 - `ui-chat` 的 29 条不是「测试参数多传一个」那么简单：`runtime.root.declare(...)`/`mount(...)` 的测试运行时签名本身就变了，需要先确认当前签名再改测试，不属于机械替换。
 - 结论：这两块都需要一个完整轮次的开头来做（先读签名、再实现、再跑对应 spec），不适合在上下文将尽时动手。
+
+## 内核 alpha.3 移植：第 29 轮记录（2026-12-01）
+
+- 草稿历史召回（`recallHistory`）已落地可运行的骨架：`SessionInputDeps` 增加可选 `events` 事件窗口；`SessionInputShell` 实现 `recallHistory(older|newer)`——从空草稿开始浏览、两端返回 false、编辑（paste）或程序化 `setDraft` 即退出浏览、浏览自身写入不打断、每次调用重读窗口以保证「提示词被追加/旧页加载」时仍停在原处；提示词提取只取人类消息的 text 块并折叠连续重复。
+- `packages/client/ui-conversation` 的 src 编译已干净；`composer-history.client.spec.ts` **20/30 通过**。
+- 剩余 10 项分两类，都需继续：
+  1. **每步应为可撤销的普通编辑**（3 项）：当前用 `setDraft` 替换，撤销栈行为与期望不符，应改为经编辑器的一次插入/替换命令；
+  2. **方向键经 keymap 触发**（7 项）：composer 的上下箭头尚未接线到 `recallHistory`。
