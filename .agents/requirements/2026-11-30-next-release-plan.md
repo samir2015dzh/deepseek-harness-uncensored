@@ -1008,3 +1008,10 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 也就是说**包内三处对同一个概念用了两个名字**。三种可能的真相：类型该是 `''stable''`、或者本地化键该是 `''latest''`、或者 UI 有显式映射表（需读 `DesktopChannelRow` 的渲染逻辑确认）。**无论哪种，都不能靠把测试里的 `''stable''` 改成 `''latest''` 糊过去**——那样类型过了，但运行时 `t(''desktop.channel.latest'')` 会缺键，界面显示原始 key。
 
 已在文档中记录完整证据链（三处行号），下一轮先读 `DesktopChannelRow` 的渲染方式再定方向。
+
+## 第 53 轮：渠道命名矛盾已解开，聚合 194 → 170
+
+- 结论：**不是矛盾**。`DesktopChannelRow.tsx` 用显式映射——菜单项 id 是 `''latest''`，标签是 `t(''desktop.channel.stable'')`（正式版）；显示处也是 `channel === ''latest'' ? t(''desktop.channel.stable'') : t(''desktop.channel.nightly'')`。类型与文案都对，错的是测试把 `''stable''` 当 id 用。
+- 已把 `components.client.spec.tsx` 与 `desktop-channel.client.spec.ts` 里的渠道 id 全部迁移为 `''latest''`。`ui-settings-general` 38 → 14，聚合 194 → 170。
+- 剩余 14 条的主体：`apply.client.spec.ts` 仍从 `CurrentVersionRow.tsx` 导入 `CurrentVersionRowInjected`（该组件没有注入面，属功能缺口），以及版本行的渠道类型断言里还写着 `''stable''`。
+- 教训：遇到「类型与文案不一致」先读渲染处的映射，再判断哪一侧错——本轮差点把本地化键 `stable` 改成 `latest`，那会让界面显示原始 key。
