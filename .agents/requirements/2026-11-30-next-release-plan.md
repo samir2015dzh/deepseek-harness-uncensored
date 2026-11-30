@@ -990,3 +990,9 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - **聚合 196 → 194**。`ui-workspace/tests/recent-views.client.spec.ts` 里两处构造 `SessionStatus` 时仍带 `completionFailed`——该字段是我第 9 轮为消除与上游的声明冲突而删除的（无任何消费方）。测试已同步移除。
 - `ui-workspace` 从 10 降到 8，剩余是 `session-menu-actions.client.spec.ts` 的 `status`/`markSession`（服务面改名，需按当前服务重写测试）。
 - 提醒：凡是我在 src 侧删过字段/改过签名的地方，**都要回头扫一遍 tests**——按包编译不覆盖测试（第 47 轮已确认），这类残留只能靠聚合日志发现。
+
+## 第 51 轮
+
+- 扫了两处「我的改动残留」：`completionFailed`（我第 9 轮删除的字段）在 `ui-workspace/tests/session-status.client.ts` 还有一处，已清理；`openContent` 的其余命中都在 `ui-dockkit`，那是该包自己的页签控制器 API，与我的改动无关，保持不动。
+- 聚合仍 194（该处属预防性清理，未产生新错误消除）。
+- 判断依据：`openContent` 是否为残留要看它属于哪个包——`sidebarRight` 上的是我改名的，`ui-dockkit` 的 controller 是独立 API。同名不同主，不能一概而论。
