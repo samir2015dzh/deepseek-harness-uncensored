@@ -1116,3 +1116,16 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 4. 跑 `compaction-item` 与 `apply-inject` 两个 spec 验证。
 
 这条路径同时满足两种语境——**注册渲染时由 inject 提供、直接渲染时不存在**，这正是前两轮失败的根因。
+
+## 第 61 轮：压缩预览接线成功，161 → 151
+
+**`Partial` 是关键**——这是前两轮失败后找到的正确形状：
+- `CompactionItemProps extends Partial<CompactionRowInjected>`：组件对注入面**可有可无**，因此 `MessageItem`/`CompactionCommandCard` 两处直接渲染不受影响，测试也能直接传 `openCompaction`。
+- `CompactionNodeView` 接受 `Partial<CompactionRowInjected>` 并展开转发给 `CompactionItem`。
+- **`CompactionRowInjected` 本身成员保持必填**：`compaction-preview.ts` 的工厂与既有测试依赖它必填（第 58 轮把它改可选导致 161→175，正是因为这一点）。
+
+`ui-chat` 23 → 13，聚合 161 → 151。
+
+**剩余 13 条的成因**：`chat-branch-tails.client.spec.tsx` 仍在用旧形状 `{ useCompactionPreview, openCompaction }`（把 hook 当普通 prop），需要改写成 `{ hooks: { compactionPreview }, openCompaction }`。这是纯测试夹具改写，已无结构障碍。
+
+**仍待**：`register-node-renderers.ts` 的 compaction 节点还没加 `inject: sessionId => compactionRows(ctx)(sessionId)`——目前靠 `Partial` 让形状通过，但**运行时组件仍拿不到 `openCompaction`**，压缩摘要预览实际不可用。这是下一步的核心：接线注入，然后跑 `apply-inject` 验证。
