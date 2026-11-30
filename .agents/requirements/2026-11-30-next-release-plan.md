@@ -904,3 +904,15 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 
 - `ui-brand-official` 清零（单独编译验证 0 错误）：`OfficialBrandName` 不再传 `tone`/`layout`——本树 `BrandWordmark` 只支持 `includeMark`/`size`/`className`。**视觉差异需产品确认**：标题失去模式色调与堆叠排布。
 - 又一次工具失误并修正：PowerShell 单引号字符串里的 `` `n `` 是字面量而非换行，导致注释与 JSX 被拼到同一行、`BrandWordmark` 变成未使用。今后插入多行代码一律用编辑工具，不再用 `-replace` 拼换行。
+
+## 第 40 轮：model-selection 的 openPane 是功能缺口，不是类型问题
+
+调查结论（**不要用一行赋值糊过去**）：
+
+- `conversation.input.model.options` 的 owner props 是 `ModelMenuOptions`，其中 `openPane(pane: ModelMenuPaneRef)` 要求插件把自己的设置面板开进 `conversation.input.model.pane`（keyed 槽）。
+- 但 `ModelSelect.tsx` **根本没有渲染 `conversation.input.model.pane`**（grep 0 处引用），它的 pane 状态是封闭联合 `type Pane = 'root' | 'model' | 'effort'`，无法表示插件提供的任意 key。
+- 也就是说 alpha.3 的「模型菜单支持插件自有设置面板」这一能力在本树里整体缺失：槽声明在、渲染与状态都不在。
+
+**正确的补法**（下一轮或换会话做）：把 pane 状态扩成「内建三档 | 动态 keyed pane」，在菜单体里渲染 `conversation.input.model.pane` 槽并把 `{key,title}` 传下去，再补 `openPane` 回调与焦点返回（`data-model-menu-pane` 标记）。这是 UI 结构改动，需要在有完整上下文时做并跑组件测试。
+
+本轮因此**没有改动代码**：该包这 1 条错误保留，归类为功能缺口。
