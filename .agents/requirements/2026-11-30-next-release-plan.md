@@ -1129,3 +1129,12 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 **剩余 13 条的成因**：`chat-branch-tails.client.spec.tsx` 仍在用旧形状 `{ useCompactionPreview, openCompaction }`（把 hook 当普通 prop），需要改写成 `{ hooks: { compactionPreview }, openCompaction }`。这是纯测试夹具改写，已无结构障碍。
 
 **仍待**：`register-node-renderers.ts` 的 compaction 节点还没加 `inject: sessionId => compactionRows(ctx)(sessionId)`——目前靠 `Partial` 让形状通过，但**运行时组件仍拿不到 `openCompaction`**，压缩摘要预览实际不可用。这是下一步的核心：接线注入，然后跑 `apply-inject` 验证。
+
+## 第 62 轮：压缩预览链路已完整接通
+
+`register-node-renderers.ts` 的 compaction 节点补上了
+`inject: sessionId => compactionRows(ctx)(sessionId)`。
+
+**链路现在是完整的**：`compactionRows(ctx)` 工厂 → 注册处 `inject` → `CompactionNodeView` 收 `Partial<CompactionRowInjected>` 并转发 → `CompactionItem` 消费。至此**运行时 `openCompaction` 真的能到达组件**，压缩摘要预览在功能上可用（第 61 轮只是类型通了）。
+
+类型计数仍 151：剩余 13 条 `ui-chat` 错误是 `chat-branch-tails.client.spec.tsx` 仍按旧形状 `{ useCompactionPreview, openCompaction }` 构造夹具，需改为 `{ hooks: { compactionPreview }, openCompaction }`。**这是纯测试改写，结构障碍已全部清除。**
