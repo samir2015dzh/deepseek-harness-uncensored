@@ -940,3 +940,12 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 
 - `ui-agent-preset` 的 25 条清零：根因是**我自己早期去重脚本**在 `tests/apply.client.spec.ts` 第 15 行留下了 `import type { SessionId, SessionId }`（同一符号在一条导入里重复），与下一行的值导入并存，触发 TS2300 与 TS1361 连锁。删掉那一行即 0 错误。
 - 提醒：`ui-chat`、`ui-conversation` 等包里可能还有同源残留（重复符号在单条导入内），下一轮可先用正则扫一遍 `import { (\w+), \1` 这类形态。
+
+## 第 44 轮（无代码改动）
+
+- 计划中的「扫一遍单条导入内重复符号」**没有完成**：`Get-ChildItem -Recurse` 又一次钻进 pnpm 的 `node_modules` 符号链接链，产生病态长路径、命令挂起并转入后台，已 `job_kill` 终止。工作树未受影响（内核 HEAD `1c1fdec52b`，无未提交改动）。
+- **这条必须写进纪律**：在本仓做全树文件扫描**禁止**用 `Get-ChildItem -Recurse`；改用 `git ls-files packages` 取文件列表后再逐个读（`git ls-files` 只列被跟踪文件，天然排除 `node_modules`）。我在第 5 轮已经踩过同一个坑，这是第二次。
+- 下一轮可直接复用这个替代写法：
+  ```
+  git ls-files 'packages/**/*.ts' 'packages/**/*.tsx' | ForEach-Object { ... 逐行匹配 ... }
+  ```
