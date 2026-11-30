@@ -962,3 +962,13 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - `ui-chat` 的 29 条清零：`tests/chat-view.client.spec.tsx` 第 8 行 `import type { MessageId, MessageId }`（早期去重脚本产物，与第 43 轮 `SessionId` 同源）。去掉重复后该包单独编译 0 错误。
 - **扫描器第二处缺陷**：PowerShell 的 `Group-Object` **默认大小写不敏感**，把 `ApplicationAttributes`/`applicationAttributes`、`Unzip`/`unzip` 判成重复——这两处都是合法的「类型 + 函数」同名异写。修正版必须加 `-CaseSensitive`。
 - 结论：全树「单条导入内重复符号」的真实命中只有上述 3 条中的 1 条（`MessageId`）；`SessionId` 已在第 43 轮修掉。这一类基本清空。
+
+## 第 47 轮：两处关键事实更正与下一批的成因
+
+**更正 1（重要）**：按包 `tsc -b packages/.../tsconfig.json` **不包含 `tests/`**，所以此前若干「该包 0 错误」只覆盖 src。聚合配置才编译测试。判断是否清零必须看聚合日志里该包的条目。
+
+**更正 2**：`ui-chat` 聚合里仍有 28 条，全是测试问题，根因两类：
+1. `ctx.sidebarRight.openContent` 已被我改成 `openTab`，测试里的 mock 与断言仍用旧名（本轮已改 mock 与部分断言，`apply-inject.client.spec.tsx` 里还有 3 处断言引用 `openContent`，行 485/491/499）。
+2. **测试运行时的 `mount` 签名变了**：现在是 `mount(plugin: Plugin)` 单参数（`packages/test-support/client-runtime/src/index.ts:324`），而测试仍写 `mount({ inject, apply }, syncedConfig({...}))` 两参数，于是报 `Expected 1 arguments, but got 2`。这条影响 `ui-chat`(28)、很可能也影响 `ui-conversation`(23) 等多包——**是下一批最大的单点**，且需要先确认 config 现在从哪进（`Plugin` 是否接受 `config` 字段，或改由 `syncedConfig` 包裹 `apply`），不能盲改。
+
+**实测聚合 211 条**（分布：ui-settings-general 38、ui-chat 28、ui-conversation 23、ui-schedule 13、ui-plugin-manager 10、ui-workspace 10）。
