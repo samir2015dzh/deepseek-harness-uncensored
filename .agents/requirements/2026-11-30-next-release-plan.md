@@ -796,3 +796,10 @@ git diff --name-only --diff-filter=U            # 同上，带路径
   2. `ui-chat` 约 29 条是测试仍按 `openTab(kind, params, options)` 三参调用，与当前两参签名不符；另有 `openContent` 残留。
   3. `ui-settings-general` 约 38 条是组件 props 与测试夹具的签名漂移。
 - 方法沉淀：测试面收敛的正确顺序是「先归类错误码 → 按文件找共享夹具/helper → 单点修复 → 复测」，脚本批量插入字面量已被证明会破坏对象边界。
+
+## 内核 alpha.3 移植：第 28 轮记录（2026-12-01）
+
+- 本轮为调查轮，未改动代码（工作树干净，HEAD `1dfe57eb26`，测试面基线 298）。
+- **`recallHistory` 的实现前置条件已查明**：`SessionInputDeps` 里连 `events` 依赖成员都没有，说明实现与依赖声明是整体丢失的；测试文件通过 `makeShell({ events })` 传入 `MutableSessionEventSource`，hub 侧也没有对应接线。要补的是一整条链路：依赖成员 → 从事件窗口读取人类提示词（仅 text 块、折叠连续重复、取最新在后）→ 浏览态（索引 + 基线草稿）→ 每步作为一次普通编辑（可撤销）→ 编辑或程序化 setDraft 时退出浏览。
+- `ui-chat` 的 29 条不是「测试参数多传一个」那么简单：`runtime.root.declare(...)`/`mount(...)` 的测试运行时签名本身就变了，需要先确认当前签名再改测试，不属于机械替换。
+- 结论：这两块都需要一个完整轮次的开头来做（先读签名、再实现、再跑对应 spec），不适合在上下文将尽时动手。
