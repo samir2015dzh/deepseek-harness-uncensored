@@ -1039,3 +1039,16 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 **这意味着「把 161 降到 0」不等价于「下一版可发布」**：其中一半以上需要**实现功能**（新的注入面、面板槽、branded id），而不是改测试。这部分工作量和前面 250 条的量级不同，需要按功能逐项实现并写/跑对应测试。
 
 **建议的下一步（需要产品决策）**：先确认这五处功能缺口是否属于下一版的必交付范围。若不是，可在发布说明中列为已知限制并在代码里以显式的「未实现」占位；若是，则应按功能逐项排期，而不是继续做错误数收敛。
+
+## 第 56 轮：ui-chat 剩余 23 条的成因
+
+集中在两个测试文件，同一成因：
+- `tests/compaction-item.client.spec.tsx`（11 条）
+- `tests/chat-branch-tails.client.spec.tsx`（7 条）
+- `tests/chat-view.client.spec.tsx`（5 条）
+
+前两者的夹具仍按 **DSHU 旧形状**构造：`{ openCompaction, useCompactionPreview }` 这类「把 hook 当普通 prop」的写法；而本树组件消费的是 `CompactionRowInjected`——即 `{ hooks: { compactionPreview }, openCompaction }`（我在第 17 轮据组件消费面定义的）。所以要把两个 spec 的夹具改写成 hooks 形状。
+
+**下一轮的具体做法**：先把 `compaction-item.client.spec.tsx` 里构造注入面的那段（多处共用同一段字面量）改成 `hooks: { compactionPreview: createSnapshotStore(false) }`，跑该 spec 确认；同法处理 `chat-branch-tails`。**不要一次性改两个文件**——第 26 轮的 codemod 事故就是跨文件盲改造成的。
+
+`ui-schedule`(13) 确认需要 33 个键 × 8 语言（`recommend.<id>.title/prompt/description/schedule` × 8 个推荐项 + `recommend.heading`），属翻译任务，本轮跳过。
