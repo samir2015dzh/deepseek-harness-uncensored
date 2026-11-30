@@ -922,3 +922,16 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
 - `ui-slots` 的 14 条 `TS2304: Cannot find name ''SlotCore''` 清零：内核 `packages/client/ui-slots/src/client/index.ts:1081` **一直有 `export class SlotCore`**，是测试文件在合并时丢了导入。补一行 import 即可，该包单独编译 0 错误。
 - 聚合 246 → 232 附近（待下一轮实测确认）。
 - 方法提醒：`Cannot find name` 这类错误先查「符号是否真的不存在」，再查「是否只是没导入」——本轮差点把它误判成需要移植 702 行的类。
+
+## 第 42 轮：实测状态与下一批的成因归类
+
+**实测：客户端聚合 237 条**（`TS2304` 已清零）。分布：`ui-settings-general` 38、`ui-chat` 29、`ui-agent-preset` 25、`ui-conversation` 23、`ui-schedule` 13，其余零散。
+
+`ui-settings-general`(38) 的第一条已查明成因：测试从 `CurrentVersionRow.tsx` 导入 `CurrentVersionRowInjected`，而该组件只接受 `PropsRuntime + PropsLocale`，**没有注入面**；测试里还用了 `Mock<(channel) => Promise<...>>` 这类注入回调。也就是说 DSHU 版「当前版本行带渠道/可更新状态」的注入面整体缺失——属功能缺口，不是改个导入能解决。
+
+**因此 237 条里，按成因大致分三类**（下一轮按类批量处理更快）：
+1. **功能缺口**（需要实现）：`ui-model-selection` 的插件面板槽、`ui-settings-general` 的版本行注入面、`ui-connector-account` 的 Host 半包、`ui-schedule` 的 33 条词条。
+2. **测试与当前签名漂移**（改测试）：`ui-chat`(29) 的 `runtime.root.declare/mount` 调用、`ui-conversation`(23) 里 `recall`/`openTab` 相关断言。
+3. **夹具缺成员**（改夹具的共享对象）：`ui-agent-preset`(25) 等，方法同 `ui-subagent`——先找共享 helper，一处修好。
+
+**本轮未改代码**：选中的两条都属于第 1 类，用一行赋值会让错误消失但功能仍不可用。
