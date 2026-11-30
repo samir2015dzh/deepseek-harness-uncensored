@@ -828,3 +828,9 @@ git diff --name-only --diff-filter=U            # 同上，带路径
   2. **撤销历史 3 项**：`editor.update` 路径在 jsdom 下不产生独立撤销步，需改走 `applyEdit`/`PASTE_TAG`；
   3. **「保持位置」1 项**：窗口变化时索引重算有偏差（旧页 prepend 后应停在原提示词）。
 - 这条链路已从「方法都不存在」推进到「只剩调用方注入与撤销路径」，下一轮从门禁注入开始即可。
+
+## 内核 alpha.3 移植：第 32 轮记录（2026-12-01）
+
+- 召回链路已全线打通：`InputActions.recall` 声明 → `facade` 转发 `recallHistory` → `InputBar` 门禁注入 → `view-binding` 按 locked/busy 放行 → keymap 在「未修饰箭头 + 光标在草稿末尾 + 菜单放行」时调用。`ui-conversation` 的 src 编译 0 错误。
+- 过程中犯了一个错并已修正：第一次补契约时锚点没匹配，`recall` 只加进了实现、没进类型，导致 src 出现 4 条错误且被提交；随后用编辑工具补回声明，编译恢复。
+- `composer-history` 仍 20/30，剩余三类：**放行条件过宽**（部分应为 false 的箭头发起了召回）、**撤销历史 3 项**（`editor.update` 在 jsdom 下不产生独立撤销步，需走 `applyEdit`/`PASTE_TAG`）、**「保持位置」1 项**（旧页 prepend 后索引重算）。
