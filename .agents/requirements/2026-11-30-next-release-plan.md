@@ -787,3 +787,12 @@ git diff --name-only --diff-filter=U            # 同上，带路径
 - 已完成：`client-test-runtime` 补 `syncedConfig` 导出（12 处引用）；`ui-agent-preset` 的聚焦视图夹具补齐 `GlobalStandardProps` 新增的五个钩子。
 - **一条负面经验**：批量补齐夹具的 codemod 在 `ui-security-proxy` 的两个测试文件上算错了对象字面量边界，把成员插进了错误的对象里，产生 63 条语法错误；已 `git checkout` 回退。结论：这类 codemod 必须逐文件 dry-run 并人工比对插入位置，禁止一次跨多文件盲跑。
 - 该测试文件（99 处夹具）需要先看清它的构造模式再改——大概率应修一处共享 helper 而不是逐字面量补。
+
+## 内核 alpha.3 移植：第 27 轮记录（2026-12-01）
+
+- 测试面基线 400 → 298。**关键一条：`ui-subagent` 的 101 条全消，靠的是给共享夹具对象 `standard` 补五个钩子（一处修改），而不是逐个字面量插** —— 印证了上一轮的判断：先读构造模式，找共享 helper。
+- 已确认的下一批问题：
+  1. `ui-conversation` 有 `recallHistory` 相关约 40 条，而**该能力在源码里不存在**（测试文件 `composer-history.client.spec.ts` 完整描述了行为：上/下箭头召回历史草稿、保留当前草稿、到边界返回 false）。这是一项**丢失的功能实现**，不是测试写错。
+  2. `ui-chat` 约 29 条是测试仍按 `openTab(kind, params, options)` 三参调用，与当前两参签名不符；另有 `openContent` 残留。
+  3. `ui-settings-general` 约 38 条是组件 props 与测试夹具的签名漂移。
+- 方法沉淀：测试面收敛的正确顺序是「先归类错误码 → 按文件找共享夹具/helper → 单点修复 → 复测」，脚本批量插入字面量已被证明会破坏对象边界。
