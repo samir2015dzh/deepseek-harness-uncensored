@@ -949,3 +949,10 @@ editor.registerCommand(KEY_ARROW_UP_COMMAND, (event) => {
   ```
   git ls-files 'packages/**/*.ts' 'packages/**/*.tsx' | ForEach-Object { ... 逐行匹配 ... }
   ```
+
+## 第 45 轮：重复导入扫描的结论与扫描器缺陷
+
+- 用 `git ls-files` 取文件列表的替代写法可用（不再挂起），但**我写的扫描器有假阳性**：它把 `import { stubConfigForm, type StubConfigForm }` 判成重复，因为我把 `type ` 前缀剥掉后两个名字相同。这类「值 + 同名类型」的写法是合法的，不是缺陷。
+- 31 条命中里绝大多数是这种假阳性。真正的重复（如第 43 轮修掉的 `import type { SessionId, SessionId }`）是**同一名字连写两次**，判断时必须保留 `type ` 前缀参与比较。
+- **下一轮的修正扫描器**：比较时不要剥 `type `，即把成员按原样（含 `type ` 前缀）分组；只有原样相同的两次出现才算重复。另外 `git ls-files` 在该工作树里会引用主仓索引路径，逐文件读取前应先 `Push-Location` 到目标树并确认相对路径解析，或直接用 `git -C <worktree> ls-files` + 拼接绝对路径。
+- 本轮无代码改动。
